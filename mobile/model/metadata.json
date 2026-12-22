@@ -1,0 +1,62 @@
+{
+  "imageSize": [
+    64,
+    64
+  ],
+  "metadataShift": 0.05,
+  "geneticsLrShift": 0.1,
+  "logisticRegression": {
+    "features": [
+      "age",
+      "sex",
+      "localization"
+    ],
+    "classes": [
+      0,
+      1
+    ],
+    "coef": [
+      0.05478480123631739,
+      0.09182271966688636,
+      -0.031877915021431016
+    ],
+    "intercept": -4.515026234382807
+  },
+  "sexMap": {
+    "male": 1,
+    "female": 0,
+    "unknown": 2
+  },
+  "locMap": {
+    "scalp": 11,
+    "ear": 4,
+    "face": 5,
+    "back": 2,
+    "trunk": 12,
+    "chest": 3,
+    "upper extremity": 14,
+    "abdomen": 0,
+    "unknown": 13,
+    "lower extremity": 9,
+    "genital": 7,
+    "neck": 10,
+    "hand": 8,
+    "foot": 6,
+    "acral": 1
+  },
+  "resultMap": {
+    "0": "benign",
+    "1": "malign"
+  },
+  "messages": {
+    "0": "Predicted to be a benign growth. Please bear in mind that this is not a formal medical diagnosis.",
+    "1": "Predicted to be a potentially malignant (cancerous) growth. Please consult a dermatologist promptly and bear in mind that this is not a formal medical diagnosis."
+  },
+  "parityReference": {
+    "description": "PyTorch output for linspace(0, 1, 3*64*64) reshaped (1, 3, 64, 64)",
+    "probabilities": [
+      0.0,
+      1.0
+    ]
+  }
+}
