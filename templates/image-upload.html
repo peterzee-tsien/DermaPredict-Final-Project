@@ -1,70 +1,161 @@
+{% extends 'base.html' %}
 
-<!DOCTYPE html>
-<html lang="en">
+{% block title %}Upload Image — DermaPredict{% endblock %}
 
-    <head>
-        <meta charset="UTF-8">
-        <title>DermaPredict</title>
-        <link rel="stylesheet" href="{{ url_for('static', filename='css/default.css') }}">
-        <link rel="stylesheet" href="{{ url_for('static', filename='css/image-upload.css') }}">
-    </head>
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/image-upload.css') }}">
+{% endblock %}
 
-    <body>
+{% block content %}
+<div id="form-container" class="card">
+    <div class="card-header">
+        <h1>Analyze a Skin Lesion Image</h1>
+        <p class="subtitle">Please provide the information below. Required fields are marked with an asterisk (*).</p>
+    </div>
 
-        <div id="warning-message" class="content-wrapper row-content row-center">
-            PLEASE CONSULT A DERMAPATHOLOGIST OR A DERMATOLOGIST FOR A PROPER MEDICAL DIAGNOSIS
-        </div>
-
-
-        <div id="form-container" class="content-wrapper column-content column-center flex-gap-40">
-
-            <div id="image-upload-container" class="content-wrapper column-content column-center flex-gap-5">
-                <div>Please provide the necessary imformation below</div>
-                <div>Required field are marked with an asterix (*)</div>
-            </div>
-
-            <div id="form-wrapper" class="content-wrapper column-content column-left flex-gap-20">
-                <form class="content-wrapper column-content column-left flex-gap-20" enctype="multipart/form-data" action="/predict" method="POST">
-                    <div class="content-wrapper row-content flex-gap-10">
-                        <div>Upload an image of the affected area*:</div>
-                        <input type="file" id="myFile" name="file" accept=".jpg,.png,.jpeg">
-                    </div>
-
-                    <div class="content-wrapper row-content flex-gap-10">
-                        <label for="history">Do you have a family history of Melanoma or any type of skin cancer?</label>
-                        <select name="history" id="history">
-                            <option value="Yes">Yes</option>
-                            <option value="No">No</option>
-                        </select>
-                    </div>
-
-                    <div class="content-wrapper row-content flex-gap-10">
-                        <label for="age">Age:</label>
-                        <input type="number" id="age" name="age">
-                    </div>
-
-                    <div class="content-wrapper row-content flex-gap-10">
-                        <label for="location">The location of the growth:</label>
-                        <select name="location" id="location">
-                            <option value="scalp">scalp</option>
-                            <option value="ear">ear</option>
-                            <option value="face">face</option>
-                            <option value="back">back</option>
-                            <option value="neck">neck</option>
-                            <option value="trunk">trunk</option>
-                            <option value="chest">chest</option>
-                            <option value="upper extremity">upper extremity</option>
-                            <option value="abdomen">abdomen</option>
-                            <option value="lower extremity">lower extremity</option>
-                            <option value="genital">genital</option>
-                            <option value="unknown">unknown</option>
-                        </select>
-                    </div>
-                    <div id="submit-btn-wrapper" class="content-wrapper column-content column-center">
-                        <button type="submit">Submit</button>
-                    </div>
-                </form>
+    <form id="upload-form" class="upload-form" enctype="multipart/form-data" action="{{ url_for('predict') }}" method="POST">
+        <div class="form-group">
+            <label for="myFile" class="field-label">Upload an image of the affected area *</label>
+            <div id="drop-zone" class="drop-zone">
+                <input type="file" id="myFile" name="file" accept=".png,.jpg,.jpeg,.webp,.bmp" required>
+                <p class="field-hint">Supported formats: PNG, JPG, JPEG, WEBP, BMP (max {{ max_upload_mb }} MB)</p>
+                <div id="preview-wrapper" class="preview-wrapper hidden">
+                    <img id="image-preview" alt="Selected lesion preview">
+                    <span id="file-name" class="file-name"></span>
+                </div>
             </div>
         </div>
-    </body>
-</html>
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="history" class="field-label">Family history of melanoma or skin cancer?</label>
+                <select name="history" id="history">
+                    <option value="No" selected>No</option>
+                    <option value="Yes">Yes</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="age" class="field-label">Age (optional)</label>
+                <input type="number" id="age" name="age" min="0" max="120" step="1" placeholder="e.g., 45">
+            </div>
+
+            <div class="form-group">
+                <label for="sex" class="field-label">Sex (optional)</label>
+                <select name="sex" id="sex">
+                    <option value="">Prefer not to say / Skip</option>
+                    {% for s in sexes %}
+                    <option value="{{ s }}">{{ s | title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="location" class="field-label">Growth location (optional)</label>
+                <select name="location" id="location">
+                    <option value="">Select location / Skip</option>
+                    {% for loc in locations %}
+                    <option value="{{ loc }}">{{ loc | title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <p class="field-hint metadata-note">
+            Providing age, sex, and location together enables the secondary metadata risk model alongside the CNN image classifier.
+        </p>
+
+        <p id="client-error" class="inline-error hidden" role="alert"></p>
+
+        <div id="submit-btn-wrapper">
+            <button type="submit" id="submit-btn" class="btn btn-primary">Analyze Image</button>
+            <a href="{{ url_for('homepage') }}" class="btn btn-outline">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const fileInput = document.getElementById('myFile');
+    const dropZone = document.getElementById('drop-zone');
+    const previewWrapper = document.getElementById('preview-wrapper');
+    const imagePreview = document.getElementById('image-preview');
+    const fileNameLabel = document.getElementById('file-name');
+    const form = document.getElementById('upload-form');
+    const submitBtn = document.getElementById('submit-btn');
+    const clientError = document.getElementById('client-error');
+    const maxBytes = {{ max_upload_mb }} * 1024 * 1024;
+    let objectUrl = null;
+
+    function showError(message) {
+        clientError.textContent = message;
+        clientError.classList.remove('hidden');
+    }
+
+    function clearError() {
+        clientError.textContent = '';
+        clientError.classList.add('hidden');
+    }
+
+    function updatePreview(file) {
+        clearError();
+        if (objectUrl) {
+            URL.revokeObjectURL(objectUrl);
+            objectUrl = null;
+        }
+        if (!file) {
+            previewWrapper.classList.add('hidden');
+            return;
+        }
+        if (file.size > maxBytes) {
+            showError('Selected file exceeds the {{ max_upload_mb }} MB limit.');
+            previewWrapper.classList.add('hidden');
+            return;
+        }
+        if (!file.type.startsWith('image/')) {
+            showError('Please choose a valid image file.');
+            previewWrapper.classList.add('hidden');
+            return;
+        }
+        objectUrl = URL.createObjectURL(file);
+        imagePreview.src = objectUrl;
+        fileNameLabel.textContent = file.name;
+        previewWrapper.classList.remove('hidden');
+    }
+
+    fileInput.addEventListener('change', function () {
+        updatePreview(fileInput.files[0]);
+    });
+
+    ['dragenter', 'dragover'].forEach(function (evt) {
+        dropZone.addEventListener(evt, function (e) {
+            e.preventDefault();
+            dropZone.classList.add('drag-active');
+        });
+    });
+
+    ['dragleave', 'drop'].forEach(function (evt) {
+        dropZone.addEventListener(evt, function (e) {
+            e.preventDefault();
+            dropZone.classList.remove('drag-active');
+        });
+    });
+
+    dropZone.addEventListener('drop', function (e) {
+        if (e.dataTransfer && e.dataTransfer.files.length > 0) {
+            fileInput.files = e.dataTransfer.files;
+            updatePreview(e.dataTransfer.files[0]);
+        }
+    });
+
+    form.addEventListener('submit', function () {
+        if (fileInput.files.length > 0 && !clientError.textContent) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Analyzing...';
+        }
+    });
+})();
+</script>
+{% endblock %}
