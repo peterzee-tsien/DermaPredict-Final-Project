@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>DermaPredict — On-Device Skin Screening</title>
+  <meta name="description" content="Private, offline on-device melanoma screening assistant powered by PyTorch and ONNX Runtime Web.">
+
+  <!-- iPhone Home Screen / PWA -->
+  <meta name="theme-color" content="#FF9800">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="DermaPredict">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="disclaimer-bar" role="alert">
+    EDUCATIONAL TOOL ONLY — CONSULT A DERMATOLOGIST FOR A MEDICAL DIAGNOSIS
+  </div>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <img src="./icons/icon-180.png" alt="DermaPredict" class="brand-icon">
+        <div>
+          <div class="brand-name">DermaPredict</div>
+          <div class="brand-sub">
+            <span id="status-dot" class="status-dot" aria-hidden="true"></span>
+            <span id="status-text">Loading on-device model…</span>
+          </div>
+        </div>
+      </div>
+      <button type="button" id="install-info-btn" class="icon-btn">Install</button>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <section class="hero-intro">
+      <h1>Skin Lesion Check</h1>
+      <p>Runs 100% locally on your iPhone using ONNX Runtime. Photos never leave your device.</p>
+    </section>
+
+    <div id="error-box" class="alert-box hidden" role="alert"></div>
+
+    <!-- Step 1: Photo -->
+    <section class="card" aria-labelledby="photo-heading">
+      <div class="card-title-row">
+        <h2 id="photo-heading" class="card-title">1. Lesion Photo</h2>
+        <span class="badge-subtle">Required</span>
+      </div>
+
+      <input id="camera-input" class="file-input-hidden" type="file" accept="image/*" capture="environment">
+      <input id="library-input" class="file-input-hidden" type="file" accept="image/*">
+
+      <div id="upload-empty" class="upload-empty">
+        <div class="upload-emblem" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+            <circle cx="12" cy="13" r="3"/>
+          </svg>
+        </div>
+        <p>Take a sharp, well-lit close-up photo or pick one from your library.</p>
+        <div class="capture-actions">
+          <button type="button" id="take-photo-btn" class="btn btn-tint">Take Photo</button>
+          <button type="button" id="pick-library-btn" class="btn btn-secondary">Library</button>
+        </div>
+      </div>
+
+      <div id="preview-container" class="hidden">
+        <div class="preview-box">
+          <img id="image-preview" alt="Selected skin lesion preview">
+        </div>
+        <div class="preview-meta">
+          <span id="preview-filename" class="preview-filename"></span>
+          <button type="button" id="change-photo-btn" class="link-btn">Change photo</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 2: Optional Metadata -->
+    <section class="card" aria-labelledby="context-heading">
+      <div class="card-title-row">
+        <h2 id="context-heading" class="card-title">2. Patient Context</h2>
+        <span class="badge-subtle">Optional</span>
+      </div>
+
+      <div class="context-grid">
+        <div class="field field-full">
+          <label id="history-label">Family history of melanoma or skin cancer?</label>
+          <div class="segmented" role="group" aria-labelledby="history-label">
+            <button type="button" class="seg-btn active" data-history="0" aria-pressed="true">No</button>
+            <button type="button" class="seg-btn" data-history="1" aria-pressed="false">Yes</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="age-input">Age</label>
+          <input id="age-input" type="number" inputmode="numeric" min="0" max="120" step="1" placeholder="e.g., 45">
+        </div>
+
+        <div class="field">
+          <label for="sex-select">Sex</label>
+          <select id="sex-select">
+            <option value="">Skip</option>
+          </select>
+        </div>
+
+        <div class="field field-full">
+          <label for="location-select">Growth location</label>
+          <select id="location-select">
+            <option value="">Skip</option>
+          </select>
+        </div>
+      </div>
+
+      <p class="context-note">
+        Providing age, sex, and location together activates the secondary HAM10000 logistic regression risk model alongside the CNN image classifier.
+      </p>
+    </section>
+
+    <button type="button" id="analyze-btn" class="btn btn-primary" disabled>
+      <span id="analyze-spinner" class="spinner hidden" aria-hidden="true"></span>
+      <span id="analyze-label">Analyze On Device</span>
+    </button>
+
+    <!-- Results -->
+    <section id="result-card" class="card result-card hidden" aria-live="polite">
+      <div class="result-header">
+        <span id="result-pill" class="result-pill benign">Benign</span>
+        <div id="result-confidence" class="result-confidence">--%</div>
+        <p id="result-message" class="result-message"></p>
+      </div>
+
+      <div class="prob-list">
+        <div class="prob-item">
+          <div class="prob-meta">
+            <span>Benign</span>
+            <span id="prob-benign-text">0.0%</span>
+          </div>
+          <div class="prob-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Benign probability">
+            <div id="prob-benign-bar" class="prob-fill benign"></div>
+          </div>
+        </div>
+        <div class="prob-item">
+          <div class="prob-meta">
+            <span>Potentially Malignant</span>
+            <span id="prob-malignant-text">0.0%</span>
+          </div>
+          <div class="prob-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Malignant probability">
+            <div id="prob-malignant-bar" class="prob-fill malignant"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="result-chips" class="chips"></div>
+
+      <button type="button" id="reset-btn" class="btn btn-ghost">Analyze Another Image</button>
+    </section>
+
+    <p class="privacy-note">
+      <strong>Privacy:</strong> Inference executes locally in your browser via WebAssembly. No images or patient details are uploaded to any server.
+    </p>
+  </main>
+
+  <!-- Install Guide Bottom Sheet -->
+  <div id="install-sheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h2 id="sheet-title">Add to iPhone Home Screen</h2>
+        <button type="button" id="close-sheet-btn" class="icon-btn" aria-label="Close">Done</button>
+      </div>
+      <div class="sheet-steps">
+        <div class="step-row">
+          <span class="step-num">1</span>
+          <span>Open this page in <strong>Safari</strong> on your iPhone (over HTTPS so offline caching activates).</span>
+        </div>
+        <div class="step-row">
+          <span class="step-num">2</span>
+          <span>Tap the <strong>Share</strong> button at the bottom of Safari.</span>
+        </div>
+        <div class="step-row">
+          <span class="step-num">3</span>
+          <span>Scroll down and choose <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</span>
+        </div>
+      </div>
+      <p class="sheet-subnote">
+        Once the status dot shows <strong>Ready · On-Device</strong> (and offline cache completes), DermaPredict works from your Home Screen even in Airplane Mode.
+      </p>
+      <button type="button" id="sheet-ok-btn" class="btn btn-primary">Got It</button>
+    </div>
+  </div>
+
+  <script src="./vendor/ort.wasm.min.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
