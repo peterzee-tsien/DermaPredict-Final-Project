@@ -1,3 +1,6 @@
-torch
-scikit-learn
 flask
+torch
+torchvision
+scikit-learn
+joblib
+Pillow

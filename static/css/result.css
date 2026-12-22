@@ -1,47 +1,163 @@
-/* --------------------- */
-/* Animation Definitions */
-/* --------------------- */
+/* ------------------------------- */
+/* Result, Error & Info Styles     */
+/* ------------------------------- */
 
-@keyframes settleDown {
-    0% {
-        opacity: 0;
-        transform: translateY(-15px);
-    }
-    100% {
-        opacity: 1;
-        transform: translateY(0px);
-    }
+.result-panel {
+    background-color: var(--surface-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 26px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    text-align: center;
 }
 
-form {
-    padding: 40px;
-    /* border: 1px solid grey; */
-    background-color: #f4f4f4;
-    border-radius: 3px;
+.result-benign {
+    border-left: 5px solid var(--safe-teal);
 }
 
-#form-wrapper {
-    height: 100%;
+.result-malignant {
+    border-left: 5px solid var(--danger-red);
+}
+
+.result-error {
+    border-left: 5px solid var(--danger-red);
+    background-color: #fdf4f4;
+}
+
+.error-heading {
+    color: var(--danger-red) !important;
+}
+
+.result-badge {
+    display: inline-block;
+    padding: 6px 16px;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.badge-benign {
+    background-color: #e6f5f2;
+    color: #146358;
+}
+
+.badge-malignant {
+    background-color: #fdecec;
+    color: #a63232;
+}
+
+.result-message {
+    font-size: 1.05rem;
+    color: var(--text-primary);
+    max-width: 560px;
+}
+
+/* Probability Bars */
+.prob-section {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 4px;
+}
+
+.prob-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.prob-label-line {
     display: flex;
     justify-content: space-between;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-primary);
 }
 
-#results-container {
-    width: 60%;
-    height: 80%;
-    /* padding-top: 6vh; */
-    margin-top: 6vh;
-    padding: 40px;
-    border-radius: 5px;
-    /* border: 1px solid grey; */
-    box-shadow: 0px 0px 20px 4px #e1e1e1;
-    animation: settleDown 1.5s ease-in-out 0s forwards;
-    justify-content: space-between;
+.prob-track {
+    width: 100%;
+    height: 10px;
+    background-color: #e5e9ee;
+    border-radius: 999px;
+    overflow: hidden;
 }
 
-#results-wrapper {
-    padding: 40px;
-    /* border: 1px solid grey; */
-    background-color: #f4f4f4;
-    border-radius: 3px;
+.prob-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.6s ease;
+}
+
+.prob-fill-benign {
+    background-color: var(--safe-teal);
+}
+
+.prob-fill-malignant {
+    background-color: var(--danger-red);
+}
+
+/* Metadata Summary */
+.metadata-summary {
+    margin-top: 22px;
+    text-align: center;
+}
+
+.metadata-summary h2 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+}
+
+.metadata-chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
+.chip {
+    background-color: var(--surface-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 0.85rem;
+    color: var(--text-primary);
+}
+
+.chip-muted {
+    color: var(--text-muted);
+}
+
+/* Instructions Page */
+.instructions-body {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.instructions-body h2 {
+    font-size: 1.1rem;
+    color: var(--text-primary);
+    margin-bottom: 6px;
+}
+
+.instructions-body p,
+.instructions-body li {
+    color: var(--text-muted);
+    font-size: 0.96rem;
+}
+
+.instructions-body ul {
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
 }

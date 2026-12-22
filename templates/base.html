@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}DermaPredict{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/default.css') }}">
+    {% block styles %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+    <div id="warning-message" class="content-wrapper row-content row-center" role="alert">
+        PLEASE CONSULT A DERMAPATHOLOGIST OR A DERMATOLOGIST FOR A PROPER MEDICAL DIAGNOSIS
+    </div>
+
+    {% block nav %}
+    <nav class="site-nav" aria-label="Main navigation">
+        <a href="{{ url_for('homepage') }}" class="nav-brand">DermaPredict</a>
+        <div class="nav-links">
+            <a href="{{ url_for('image_upload') }}" class="nav-link{% if request.endpoint == 'image_upload' %} active{% endif %}">Analyze Image</a>
+            <a href="{{ url_for('instruction_page') }}" class="nav-link{% if request.endpoint == 'instruction_page' %} active{% endif %}">Instructions</a>
+        </div>
+    </nav>
+    {% endblock %}
+
+    <main class="page-main">
+        {% block content %}{% endblock %}
+    </main>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>
